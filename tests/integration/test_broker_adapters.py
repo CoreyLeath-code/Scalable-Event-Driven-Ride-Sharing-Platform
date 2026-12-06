@@ -88,9 +88,21 @@ async def test_redis_adapter_round_trip():
         await bus.publish(topic, payload)
         await asyncio.wait_for(received.wait(), timeout=30)
         assert messages == [payload]
+
+        # An empty five-second XREAD must not terminate the subscriber.
+        received.clear()
+        await asyncio.sleep(6)
+        assert not subscription.done()
+
+        second_payload = {"driver_id": "driver-2", "status": "on_trip"}
+        await bus.publish(topic, second_payload)
+        await asyncio.wait_for(received.wait(), timeout=30)
+        assert messages == [payload, second_payload]
     finally:
-        await stop_subscription(subscription)
-        await bus.close()
+        try:
+            await stop_subscription(subscription)
+        finally:
+            await bus.close()
 
 
 @pytest.mark.integration
