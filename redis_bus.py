@@ -16,7 +16,9 @@ class RedisEventBus(EventBus):
         self.redis = None
 
     async def connect(self):
-        self.redis = redis.from_url(self.redis_url, decode_responses=True)
+        # XREAD can wait five seconds on an idle stream. Give the client
+        # additional time for the server response instead of timing out first.
+        self.redis = redis.from_url(self.redis_url, decode_responses=True, socket_timeout=15.0)
 
     async def publish(self, topic: str, message: dict):
         await self.redis.xadd(topic, {"data": json.dumps(message)})
